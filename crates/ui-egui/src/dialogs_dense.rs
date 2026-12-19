@@ -39,6 +39,8 @@ pub(super) fn command(kind: &Kind) -> Option<&'static str> {
         Kind::EditInk(_) => Some(crate::brush_3d::EDIT),
         Kind::SketchIntersect { .. } => Some("sketch.intersect"),
         Kind::SketchProject { .. } => Some("sketch.project"),
+        // Editing a gear runs `sketch.gear.edit`, but the window is headed by what is edited.
+        Kind::SketchModify(crate::sketch_modify_ui::Mod::Gear { kind, .. }) => Some(kind.command()),
         Kind::SketchModify(k) => Some(crate::sketch_modify_ui::command(k)),
         Kind::Text(_) => Some("sketch.edit_text"),
         Kind::TextMove(_) => Some("sketch.move"),

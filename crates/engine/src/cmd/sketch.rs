@@ -6500,13 +6500,19 @@ fn construction(s: &mut Session, p: &Value) -> Result<Value> {
         // The selection switches together (a slot or polygon as a whole): to construction
         // unless all of it already is (the origin never counts: it stays as it is). Projected curves may switch too. A centerline that
         // becomes construction stops being a centerline (one line type at a time).
-        let all_construction = cs.iter().all(|c| sk.curves.get(*c).is_some_and(|c| c.construction))
+        // A gear's axis and pitch circle or line stay construction: a whole gear picked switches
+        // only its outline.
+        let all_construction = cs.iter().filter(|&&c| !sk.is_gear_reference(c)).all(|c| sk.curves.get(*c).is_some_and(|c| c.construction))
             && ps.iter().all(|q| *q == 0 || sk.points.get(*q).is_some_and(|q| q.construction));
         let to = want.unwrap_or(!all_construction);
         if !to && cs.iter().any(|&curve| sk.is_control_polygon_segment(curve)) {
             return Err(bad(cmd, "control polygon segments stay construction lines"));
         }
+        if !to && ps.is_empty() && !cs.is_empty() && cs.iter().all(|&c| sk.is_gear_reference(c)) {
+            return Err(bad(cmd, "a gear's axis and pitch circle or line stay construction lines"));
+        }
         let mut n = 0;
+        let cs: Vec<usize> = cs.into_iter().filter(|&c| to || !sk.is_gear_reference(c)).collect();
         for c in cs {
             if let Some(cu) = sk.curves.get_mut(c)
                 && (cu.construction != to || to && cu.centerline || !to && cu.infinite)

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sketch Timing Pulley</title>
+  <path d="M29.24 9.17L30.84 13.54L33.16 13.54L34.76 9.17L41.02 10.84L40.23 15.43L42.24 16.59L45.81 13.61L50.39 18.19L47.41 21.76L48.57 23.77L53.16 22.98L54.83 29.24L50.46 30.84L50.46 33.16L54.83 34.76L53.16 41.02L48.57 40.23L47.41 42.24L50.39 45.81L45.81 50.39L42.24 47.41L40.23 48.57L41.02 53.16L34.76 54.83L33.16 50.46L30.84 50.46L29.24 54.83L22.98 53.16L23.77 48.57L21.76 47.41L18.19 50.39L13.61 45.81L16.59 42.24L15.43 40.23L10.84 41.02L9.17 34.76L13.54 33.16L13.54 30.84L9.17 29.24L10.84 22.98L15.43 23.77L16.59 21.76L13.61 18.19L18.19 13.61L21.76 16.59L23.77 15.43L22.98 10.84Z" fill="#b9ddf8" stroke="#236ead" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4.50 32A27.5 27.5 0 1 0 59.50 32A27.5 27.5 0 1 0 4.50 32Z" fill="none" stroke="#8e9faf" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="0.1 5"/>
+  <circle cx="32" cy="32" r="5.8" fill="#ffffff"/>
+  <circle cx="32" cy="32" r="3.4" fill="#236ead"/>
+</svg>

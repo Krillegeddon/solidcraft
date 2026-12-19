@@ -139,6 +139,11 @@ pub(crate) fn run(app: &mut SolveApp, item: &Item, p: &Value, _bodies: &[String]
                 crate::sketch_modify_ui::edit_equation(app, id);
             }
         }
+        "ui.editGear" => {
+            if let Some(id) = p.get("gear").and_then(Value::as_str) {
+                crate::sketch_modify_ui::edit_gear(app, id);
+            }
+        }
         "ui.editSketchPattern" => {
             if let Some(id) = p.get("pattern").and_then(Value::as_str) {
                 crate::sketch_modify_ui::edit_pattern(app, id);

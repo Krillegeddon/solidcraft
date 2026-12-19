@@ -58,6 +58,18 @@ pub const FAMILIES: &[Family] = &[
         ],
     },
     Family { label: "Polygon", commands: &["sketch.polygon.inscribed", "sketch.polygon.circumscribed", "sketch.polygon.edge"] },
+    // Gear profiles drawn from their inputs, which stay editable.
+    Family {
+        label: "Gear",
+        commands: &[
+            "sketch.gear.cogwheel",
+            "sketch.gear.internal",
+            "sketch.gear.rack",
+            "sketch.gear.pulley",
+            "sketch.gear.belt",
+            "sketch.gear.length",
+        ],
+    },
     Family { label: "Spline", commands: &["sketch.spline.fit_point", "sketch.spline.control_point", "sketch.spline.control_point_5"] },
 ];
 

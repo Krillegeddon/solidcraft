@@ -489,7 +489,7 @@ impl Sketch {
     }
 
     /// Run `f`, leaving the sketch as it was when `f` fails part way.
-    fn all_or_nothing<T>(&mut self, f: impl FnOnce(&mut Sketch) -> Result<T>) -> Result<T> {
+    pub(crate) fn all_or_nothing<T>(&mut self, f: impl FnOnce(&mut Sketch) -> Result<T>) -> Result<T> {
         let before = self.clone();
         let out = f(self);
         if out.is_err() {
@@ -798,7 +798,7 @@ impl Sketch {
     /// Capture `members` and the points `loose` (members on their own) into `group` from where
     /// they and the group's axis are now: each point's place in the frame, each radius's share of
     /// the axis length, and the constraints held.
-    fn capture(&self, group: &mut SketchGroup, members: &[usize], loose: &[usize]) -> Result<()> {
+    pub(crate) fn capture(&self, group: &mut SketchGroup, members: &[usize], loose: &[usize]) -> Result<()> {
         let axis = self.curve_index(&group.axis).ok_or_else(|| SketchError::Unknown(group.axis.clone()))?;
         let Some(CurveKind::Line { a, b }) = self.curves.get(axis).map(|c| &c.kind) else {
             return Err(SketchError::WrongKind(group.axis.clone(), "a group's axis must be a line".into()));
@@ -896,6 +896,9 @@ impl Sketch {
         add: &[String],
         remove: &[String],
     ) -> Result<(GroupMade, Released)> {
+        if let Some(why) = self.gear_group_refusal(id) {
+            return Err(SketchError::Invalid(why));
+        }
         let index = self.groups.iter().position(|b| b.id == id).ok_or_else(|| SketchError::Unknown(id.into()))?;
         let group = self.groups.get(index).cloned().ok_or_else(|| SketchError::Unknown(id.into()))?;
         if group.is_open() {
@@ -950,6 +953,8 @@ impl Sketch {
         let index = self.groups.iter().position(|b| b.id == id).ok_or_else(|| SketchError::Unknown(id.into()))?;
         self.rescale_held(index);
         let group = self.groups.remove(index);
+        // A gear ungrouped is plain geometry from now on.
+        self.prune_gears();
         let released = self.release(&group.held);
         Ok((group.curves, released))
     }
@@ -965,6 +970,9 @@ impl Sketch {
     /// Another open group is closed first (its id is returned). Opening the open group again
     /// changes nothing.
     pub fn open_group(&mut self, id: &str) -> Result<(Released, Option<String>)> {
+        if let Some(why) = self.gear_group_refusal(id) {
+            return Err(SketchError::Invalid(why));
+        }
         let b = self.groups.iter().find(|b| b.id == id).ok_or_else(|| SketchError::Unknown(id.into()))?;
         if b.is_open() {
             return Ok((Released::default(), None));
@@ -1325,6 +1333,7 @@ impl Sketch {
             }
         }
         self.groups = kept;
+        self.prune_gears();
         // A closed group that lost members holds only what is still wholly inside it.
         let kinds: HashMap<&str, &ConstraintKind> = self.constraints.iter().map(|c| (c.id.as_str(), &c.kind)).collect();
         let mut leaving: Vec<(usize, Vec<String>)> = Vec::new();

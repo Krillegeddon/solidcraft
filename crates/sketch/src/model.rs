@@ -1220,6 +1220,9 @@ pub struct Sketch {
     /// Curves drawn from formulas (#8352): the fit point splines they place, with their formulas.
     #[serde(default, skip_serializing_if = "Vec::is_empty", with = "crate::equation::saved_equations")]
     pub equations: Vec<crate::equation::EquationCurve>,
+    /// Gears drawn from their inputs: each a group of its curves, with the inputs' expressions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gears: Vec<crate::gear::SketchGear>,
     /// Next number per id prefix (`l` → l1, l2…).
     #[serde(default)]
     counters: std::collections::BTreeMap<String, u64>,
@@ -1248,12 +1251,13 @@ impl Sketch {
             wire_constraints,
             wires_joined,
             equations,
+            gears,
             counters: _,
             view: _,
             frame,
         } = self;
         format!(
-            "{points:?}{curves:?}{patterns:?}{groups:?}{links:?}{offsets:?}{freeform_offsets:?}{freeform_chain_offsets:?}{wires:?}{wire_constraints:?}{wires_joined:?}{equations:?}{frame:?}"
+            "{points:?}{curves:?}{patterns:?}{groups:?}{links:?}{offsets:?}{freeform_offsets:?}{freeform_chain_offsets:?}{wires:?}{wire_constraints:?}{wires_joined:?}{equations:?}{gears:?}{frame:?}"
         )
     }
 }
@@ -1304,6 +1308,7 @@ impl Sketch {
             wires_joined: false,
             frame: SketchFrame(None),
             equations: Vec::new(),
+            gears: Vec::new(),
             counters: Default::default(),
             view: SketchView::default(),
         }

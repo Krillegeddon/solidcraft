@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sketch Belt Length</title>
+  <path d="M18 22L48 27A9 9 0 0 1 48 45L18 50A14 14 0 0 1 18 22Z" fill="none" stroke="#236ead" stroke-width="4.25" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="18" cy="36" r="9" fill="#b9ddf8" stroke="#236ead" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="48" cy="36" r="5" fill="#b9ddf8" stroke="#236ead" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M18 12L18 20M48 12L48 20M22 14L44 14" fill="none" stroke="#8e9faf" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M24 10.5L19.5 14L24 17.5M42 10.5L46.5 14L42 17.5" fill="none" stroke="#8e9faf" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

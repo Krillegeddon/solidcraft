@@ -693,6 +693,13 @@ sketch.extend                     2D sketch only (the sketch solver and engine t
 sketch.fillet                     2D sketch only (the sketch solver and engine tests); no kernel operation
 sketch.finish_auto_constrain      2D sketch only (the sketch solver and engine tests); no kernel operation
 sketch.freeze_link                projection links: engine tests in crates/engine/src/cmd/sketch_link_manage_tests.rs
+sketch.gear.belt                  2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs (the belt in cad-geom gear/timing.rs)
+sketch.gear.cogwheel              2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs (the outline in cad-geom gear/mod.rs)
+sketch.gear.edit                  2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs; no kernel operation
+sketch.gear.internal              2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs (the outline in cad-geom gear/mod.rs)
+sketch.gear.length                2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs; no kernel operation
+sketch.gear.pulley                2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs (the outline in cad-geom gear/timing.rs)
+sketch.gear.rack                  2D sketch only: tested in the engine: crates/engine/src/cmd/sketch_gear_tests.rs (the outline in cad-geom gear/rack.rs)
 sketch.glyphs                     2D sketch only (the sketch solver and engine tests); no kernel operation
 sketch.group.close                2D sketch only (the sketch solver and engine tests); no kernel operation
 sketch.group.make                 2D sketch only (the sketch solver and engine tests); no kernel operation

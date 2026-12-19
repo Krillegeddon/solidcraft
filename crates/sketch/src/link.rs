@@ -1540,6 +1540,7 @@ impl Sketch {
             .flatten()
             .chain(self.points.iter().filter_map(|p| p.exprs.as_deref()).flat_map(crate::PointExprs::list))
             .chain(self.equations.iter().flat_map(crate::EquationCurve::list))
+            .chain(self.gears.iter().flat_map(crate::SketchGear::list))
             .chain(self.wire_point_exprs())
             .collect()
     }
@@ -1578,6 +1579,7 @@ impl Sketch {
             })
             .flatten()
             .chain(self.points.iter_mut().filter_map(|p| p.exprs.as_deref_mut()).flat_map(crate::PointExprs::list_mut))
+            .chain(self.gears.iter_mut().flat_map(crate::SketchGear::inputs_mut))
             .chain(
                 self.wire_constraints
                     .iter_mut()

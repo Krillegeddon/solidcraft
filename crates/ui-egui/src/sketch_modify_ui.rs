@@ -33,7 +33,7 @@ use solidcraft_engine::Sel;
 use solidcraft_engine::doc::Document;
 use solidcraft_engine::doc::expr::Kind as ValueKind;
 use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{PatternAlignment, PatternDistance, VariableUnit};
+use solidcraft_engine::sketch::{GearKind, PatternAlignment, PatternDistance, VariableUnit};
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::{ToolBody, render};
@@ -63,6 +63,14 @@ pub const MODIFIERS: &[ToolModifiers] = &[
     ToolModifiers { tool: "sketch.chamfer.distance_angle", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
     // Formulas only: no picks and no viewport modifier chords.
     ToolModifiers { tool: "sketch.equation_curve", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    // The sketch gears: their inputs and an optional centre (a rack: start) point; no viewport
+    // modifier chords.
+    ToolModifiers { tool: "sketch.gear.cogwheel", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    ToolModifiers { tool: "sketch.gear.internal", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    ToolModifiers { tool: "sketch.gear.rack", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    ToolModifiers { tool: "sketch.gear.pulley", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    ToolModifiers { tool: "sketch.gear.belt", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
+    ToolModifiers { tool: "sketch.gear.length", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
     // Divide Curve: curves and a count; no viewport modifier chords.
     ToolModifiers { tool: "sketch.point.divide", scopes: SELECT_ONLY, bindings: &[], audit: Audit::VerifiedNoOp },
 ];
@@ -192,6 +200,15 @@ pub enum Mod {
     /// (`editing`): the group's name and whether its scale is free. The Curves input holds its
     /// members; Make Group also takes an optional Origin point.
     Group { name: String, free: bool, show: bool, editing: bool },
+    /// A sketch gear's create command (`sketch.gear.cogwheel` and the other kinds), or
+    /// `sketch.gear.edit` on the gear the window's `gear` extra names (`editing`): the kind's
+    /// inputs in [`GearKind::defaults`] order, each a number or an expression over the design's
+    /// parameters. A new gear takes an optional Center (a rack: Start) point.
+    Gear { kind: GearKind, inputs: Vec<String>, editing: bool },
+    /// `sketch.gear.length`: a timing belt, two timing pulleys and a line between their centres,
+    /// held at the centre distance the belt wraps tight. Nothing to type: the belt and pulleys
+    /// give it.
+    BeltLength,
 }
 
 impl Mod {
@@ -243,6 +260,12 @@ impl Mod {
             Mod::Divide { .. } => "DIVIDE CURVE",
             Mod::Group { editing: false, .. } => "MAKE GROUP",
             Mod::Group { .. } => "GROUP PROPERTIES",
+            Mod::Gear { kind: GearKind::Cogwheel, .. } => "COGWHEEL",
+            Mod::Gear { kind: GearKind::Internal, .. } => "INTERNAL GEAR",
+            Mod::Gear { kind: GearKind::Rack, .. } => "RACK",
+            Mod::Gear { kind: GearKind::Pulley, .. } => "TIMING PULLEY",
+            Mod::Gear { kind: GearKind::Belt, .. } => "TIMING BELT",
+            Mod::BeltLength => "BELT LENGTH",
         }
     }
 
@@ -269,7 +292,7 @@ impl Mod {
             Mod::PatternCirc { angle, .. } => Some(("Angle", ValueKind::Angle, angle)),
             Mod::Corner { chamfer: false, size, .. } => Some(("Radius", ValueKind::Length, size)),
             Mod::Corner { size, .. } => Some(("Distance", ValueKind::Length, size)),
-            Mod::Equation { .. } | Mod::Divide { .. } | Mod::Group { .. } => None,
+            Mod::Equation { .. } | Mod::Divide { .. } | Mod::Group { .. } | Mod::Gear { .. } | Mod::BeltLength => None,
         }
     }
 }
@@ -312,6 +335,22 @@ fn inputs(k: &Mod) -> Vec<SelInput> {
         Mod::Divide { .. } | Mod::Group { editing: true, .. } => vec![SelInput::new("Curves", CURVES, true)],
         // The origin is optional: without it the group's origin goes at its curves' box centre.
         Mod::Group { .. } => vec![SelInput::new("Curves", CURVES, true), SelInput::new("ui.group_origin", SKETCH_POINTS, false)],
+        Mod::Gear { editing: true, .. } => Vec::new(),
+        // The centre is optional: without it the gear goes at the sketch origin.
+        // A rack goes on its pitch line at its start, its back towards the back point; each is
+        // optional (without them: at the sketch origin, running right, teeth up).
+        Mod::Gear { kind: GearKind::Rack, .. } => vec![
+            SelInput::new("ui.gear_pitch_line", CURVES | AXES, false),
+            SelInput::new("ui.gear_start", SKETCH_POINTS, false),
+            SelInput::new("ui.gear_back_point", SKETCH_POINTS, false),
+        ],
+        Mod::Gear { .. } => vec![SelInput::new("ui.gear_center", SKETCH_POINTS, false)],
+        Mod::BeltLength => vec![
+            SelInput::new("ui.belt_length_belt", CURVES, false),
+            SelInput::new("ui.belt_length_pulley_1", CURVES, false),
+            SelInput::new("ui.belt_length_pulley_2", CURVES, false),
+            SelInput::new("ui.belt_length_line", CURVES, false),
+        ],
     }
 }
 
@@ -394,7 +433,11 @@ pub fn start(app: &SolveApp, id: &str) -> Option<(Kind, Vec<SelInput>)> {
         },
         "sketch.point.divide" => Mod::Divide { count: "4".into() },
         "sketch.group.make" => Mod::Group { name: String::new(), free: false, show: false, editing: false },
-        _ => return None,
+        "sketch.gear.length" => Mod::BeltLength,
+        id => {
+            let kind = GearKind::of_command(id)?;
+            Mod::Gear { kind, inputs: kind.defaults().iter().map(|d| d.1.to_string()).collect(), editing: false }
+        }
     };
     let i = inputs(&k);
     Some((Kind::SketchModify(k), i))
@@ -461,6 +504,41 @@ pub fn edit_equation(app: &mut SolveApp, id: &str) -> bool {
     };
     let mut dialog = Dialog::new(Kind::SketchModify(kind), Vec::new());
     dialog.extra.insert("curve".into(), json!(id));
+    app.tool = None;
+    app.dialog = Some(dialog);
+    true
+}
+
+/// A gear input's field id and label key.
+fn gear_field(key: &str) -> (&'static str, &'static str) {
+    match key {
+        "teeth" => ("gear_teeth", "ui.gear_teeth"),
+        "module" => ("gear_module", "ui.gear_module"),
+        "root_fillet" => ("gear_root_fillet", "ui.gear_root_fillet"),
+        "pressure_angle" => ("gear_pressure_angle", "ui.gear_pressure_angle"),
+        "backlash" => ("gear_backlash", "ui.gear_backlash"),
+        "back_thickness" => ("gear_back_thickness", "ui.gear_back_thickness"),
+        "back_height" => ("gear_back_height", "ui.gear_back_height"),
+        "pitch" => ("gear_pitch", "ui.gear_pitch"),
+        "belt_thickness" => ("gear_belt_thickness", "ui.gear_belt_thickness"),
+        "thickness" => ("gear_thickness", "ui.gear_thickness"),
+        "tooth_height" => ("gear_tooth_height", "ui.gear_tooth_height"),
+        "flank_angle" => ("gear_flank_angle", "ui.gear_flank_angle"),
+        "clearance" => ("gear_clearance", "ui.gear_clearance"),
+        _ => ("gear_input", "ui.gear"),
+    }
+}
+
+/// Reopen the gear window on gear `id` (or the gear one of its curves or points belongs to) of the
+/// sketch being edited, with its inputs. OK runs `sketch.gear.edit` on it.
+pub fn edit_gear(app: &mut SolveApp, id: &str) -> bool {
+    let Some(sid) = app.session.active_sketch else { return false };
+    let state = crate::open_meshing::session_world(&app.session);
+    let Some(gear) = state.sketch(sid).and_then(|s| s.sketch.gear(id).or_else(|| s.sketch.gear_with(id))).cloned() else { return false };
+    let inputs = gear.kind.inputs().iter().map(|key| gear.inputs.get(*key).cloned().unwrap_or_default()).collect();
+    let kind = Mod::Gear { kind: gear.kind, inputs, editing: true };
+    let mut dialog = Dialog::new(Kind::SketchModify(kind), Vec::new());
+    dialog.extra.insert("gear".into(), json!(gear.id));
     app.tool = None;
     app.dialog = Some(dialog);
     true
@@ -676,6 +754,10 @@ fn group_members(app: &SolveApp, id: &str) -> Option<Vec<String>> {
 pub fn edit_group(app: &mut SolveApp, id: &str) -> bool {
     let Some(sid) = app.session.active_sketch else { return false };
     let state = crate::open_meshing::session_world(&app.session);
+    // A gear's group is drawn from the gear's inputs: its glyph, tree row and browser entry open the gear.
+    if let Some(gear) = state.sketch(sid).and_then(|s| s.sketch.gear_of_group(id)).map(|g| g.id.clone()) {
+        return edit_gear(app, &gear);
+    }
     let Some(group) = state.sketch(sid).and_then(|s| s.sketch.groups.iter().find(|b| b.id == id)) else { return false };
     // An open group is changed in place; Group Properties waits for Close Group.
     if group.is_open() {
@@ -835,6 +917,9 @@ pub(crate) fn command(k: &Mod) -> &'static str {
         Mod::Divide { .. } => "sketch.point.divide",
         Mod::Group { editing: false, .. } => "sketch.group.make",
         Mod::Group { .. } => "sketch.group.properties",
+        Mod::Gear { editing: true, .. } => "sketch.gear.edit",
+        Mod::Gear { kind, .. } => kind.command(),
+        Mod::BeltLength => "sketch.gear.length",
     }
 }
 
@@ -1130,6 +1215,23 @@ pub fn rows(
             *free = scale == 1;
             entered
         }
+        Mod::Gear { kind, inputs, editing } => {
+            let keys = kind.inputs();
+            let mut fields: Vec<Field> = inputs
+                .iter_mut()
+                .zip(keys)
+                .map(|(value, key)| {
+                    let (id, label) = gear_field(key);
+                    Field::expr(id, label, value, "")
+                })
+                .collect();
+            if !*editing {
+                let hint = if *kind == GearKind::Rack { tr!("ui.gear_rack_hint") } else { tr!("ui.gear_hint") };
+                fields.push(Field::hint("gear_hint", hint));
+            }
+            render(host, fields)
+        }
+        Mod::BeltLength => render(host, vec![Field::hint("belt_length_hint", tr!("ui.belt_length_hint"))]),
         Mod::Equation {
             form,
             x,
@@ -1970,6 +2072,58 @@ pub fn commands(app: &SolveApp, k: &Mod, inputs: &[SelInput], extra: &Map<String
                 }
                 _ => ("sketch.chamfer.equal_distance", p),
             }
+        }
+        Mod::Gear { kind, inputs: values, editing } => {
+            // Each input goes as typed, so an expression keeps following the parameters it names;
+            // the engine works it out and refuses what leaves no gear.
+            let mut p = json!({});
+            for (key, text) in kind.inputs().into_iter().zip(values) {
+                let text = text.trim();
+                if text.is_empty() {
+                    return Err(format!("{} is empty", key.replace('_', " ")));
+                }
+                p[key] = json!(text);
+            }
+            if *editing {
+                ("sketch.gear.edit", p)
+            } else if *kind == GearKind::Rack {
+                match items(inputs, 0).first() {
+                    Some(Sel::SketchCurve { id, .. }) => p["line"] = json!(id),
+                    Some(Sel::Axis { name, feature: None }) if matches!(name.as_str(), "X" | "Y") => match crate::tools::sketch_axis_of(app, name) {
+                        Some(axis) => p["line"] = json!(axis),
+                        None => return Err("The origin axis has no line in this sketch".into()),
+                    },
+                    Some(_) => return Err("The pitch line must be a straight line of this sketch or an origin axis in its plane".into()),
+                    None => {}
+                }
+                if let Some(on) = picked_point(&app.session, inputs, 1) {
+                    p["on"] = json!(on);
+                }
+                if let Some(back) = picked_point(&app.session, inputs, 2) {
+                    p["back"] = json!(back);
+                }
+                (kind.command(), p)
+            } else {
+                if let Some(on) = picked_point(&app.session, inputs, 0) {
+                    p["on"] = json!(on);
+                }
+                (kind.command(), p)
+            }
+        }
+        Mod::BeltLength => {
+            // The gears go by any of their curves; the engine finds the gear each belongs to.
+            let curve = |i: usize, what: &str| -> Result<String, String> {
+                match items(inputs, i).first() {
+                    Some(Sel::SketchCurve { id, .. }) => Ok(id.clone()),
+                    _ => Err(format!("pick the {what}")),
+                }
+            };
+            let p = json!({
+                "belt": curve(0, "timing belt")?,
+                "pulleys": [curve(1, "first timing pulley")?, curve(2, "second timing pulley")?],
+                "line": curve(3, "line between the pulleys' centres")?,
+            });
+            ("sketch.gear.length", p)
         }
         Mod::Equation {
             form, x, y, z, explicit_y, explicit_range: [x_start, x_end], explicit_range_unit, start, end, tolerance, range_unit, ..

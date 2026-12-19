@@ -2886,6 +2886,10 @@ fn sketch_entity_items(app: &SolveApp) -> Vec<Item> {
     if let Some(curve) = crate::sketch_modify_ui::selected_equation(app) {
         v.push(act("ui.editEquationCurve", "Edit Equation Curve", "equation_curve").with(json!({ "curve": curve })));
     }
+    // A gear's curves are drawn from its inputs: its window reopens with them.
+    if let Some(gear) = curves.iter().find_map(|c| ss.sketch.gear_with(c)) {
+        v.push(act("ui.editGear", "Edit Sketch Gear", "sketch_gear").with(json!({ "gear": gear.id })));
+    }
     // An offset curve is a link of the sketch (#22414): its dialog reopens with the link's values.
     if let Some(link) = crate::dialogs_offset_curve::selected(app) {
         v.push(act("ui.editOffsetCurve", "Edit Offset Curve", "surface_offset_curve").with(json!({ "link": link })));

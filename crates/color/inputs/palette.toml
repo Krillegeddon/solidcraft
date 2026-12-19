@@ -194,7 +194,7 @@ sketch = [
   "offset", "offset_two_sides", "offset_symmetric", "point", "polygon", "polygon_circumscribed", "polygon_edge",
   "project", "project_surface", "rect", "rect3", "rect_center", "rect_edge_center",
   "rect_rounded", "c_group", "sketch", "sketch3d", "sketch_chamfer", "sketch_chamfer_angle", "sketch_chamfer_two_distances",
-  "sketch_fillet", "sketch_mirror", "slot", "slot_center", "slot_overall",
+  "sketch_fillet", "sketch_gear", "sketch_gear_belt", "sketch_gear_internal", "sketch_gear_length", "sketch_gear_pulley", "sketch_gear_rack", "sketch_mirror", "slot", "slot_center", "slot_overall",
   "snap", "spline", "spline_cv", "spun", "svg",
   "trim",
 ]

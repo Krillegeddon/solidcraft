@@ -9083,6 +9083,10 @@ fn double_click_group_member(app: &mut SolveApp) -> bool {
         Some(Hit::SketchCurve { sketch, id, .. } | Hit::SketchPoint { sketch, id, .. }) if sketch == active => id,
         _ => return false,
     };
+    // A gear's group is drawn from the gear's inputs: its window opens instead of the group.
+    if app.session.doc.sketch(active).ok().is_some_and(|sk| sk.gear_with(&id).is_some()) {
+        return crate::sketch_modify_ui::edit_gear(app, &id);
+    }
     let Some(group) = app.session.doc.sketch(active).ok().and_then(|sk| sk.closed_group_with(&id)).map(|b| b.id.clone()) else { return false };
     crate::sketch_group_tree::edit_contents(app, &group);
     true

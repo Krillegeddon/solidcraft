@@ -158,6 +158,77 @@ form_case!(chamfer_equal, "sketch.chamfer.equal_distance", ["Chamfer Type", "Dis
 form_case!(chamfer_two, "sketch.chamfer.two_distance", ["Chamfer Type", "Distance 1", "Distance 2"]);
 form_case!(chamfer_angle, "sketch.chamfer.distance_angle", ["Chamfer Type", "Distance 1", "Angle"]);
 form_case!(equation_curve, "sketch.equation_curve", ["Form", "x(t)", "y(t)", "Start", "End", "Tolerance"]);
+form_case!(
+    cogwheel,
+    "sketch.gear.cogwheel",
+    ["ui.gear_teeth", "ui.gear_module", "ui.gear_root_fillet", "ui.gear_pressure_angle", "ui.gear_backlash"]
+);
+form_case!(
+    internal_gear,
+    "sketch.gear.internal",
+    ["ui.gear_teeth", "ui.gear_module", "ui.gear_root_fillet", "ui.gear_pressure_angle", "ui.gear_backlash", "ui.gear_back_thickness"]
+);
+form_case!(rack, "sketch.gear.rack", ["ui.gear_teeth", "ui.gear_module", "ui.gear_pressure_angle", "ui.gear_backlash"]);
+form_case!(
+    timing_pulley,
+    "sketch.gear.pulley",
+    ["ui.gear_teeth", "ui.gear_pitch", "ui.gear_belt_thickness", "ui.gear_tooth_height", "ui.gear_flank_angle", "ui.gear_clearance"]
+);
+form_case!(timing_belt, "sketch.gear.belt", ["ui.gear_teeth", "ui.gear_pitch", "ui.gear_thickness", "ui.gear_tooth_height", "ui.gear_flank_angle"]);
+
+/// Cogwheel: OK draws the gear on the picked centre point from the window's inputs, an expression
+/// kept as typed; its context menu and a double-click reopen the window on them, and OK then
+/// edits that gear instead of drawing another.
+#[test]
+fn cogwheel_window_draws_and_reopens_on_its_inputs() {
+    let mut h = fixture();
+    h.app.run("parameters.add", json!({"name": "Z", "expression": "12", "unit": ""})).unwrap();
+    h.app.start("sketch.gear.cogwheel");
+    h.settle();
+    let Some(d) = h.app.dialog.as_mut() else { panic!("no gear window") };
+    let Kind::SketchModify(Mod::Gear { inputs, .. }) = &mut d.kind else { panic!("not the gear window: {:?}", d.kind) };
+    inputs[0] = "Z".into();
+    inputs[1] = "2 mm".into();
+    if let Some(input) = d.inputs.first_mut() {
+        input.items = vec![Sel::SketchPoint { id: "origin".into() }];
+    }
+    h.settle();
+    h.step(&json!({"click":{"handle":"dialog:ok"}})).unwrap();
+    h.settle();
+    assert!(h.app.dialog.is_none());
+    let sid = h.app.session.active_sketch.unwrap();
+    let sk = h.app.session.doc.sketch(sid).unwrap().clone();
+    let gear = sk.gears.first().cloned().expect("a gear");
+    assert_eq!((gear.inputs["teeth"].as_str(), gear.values["teeth"], gear.values["module"]), ("Z", 12.0, 2.0));
+    assert!(
+        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Coincident { q: 0, .. })),
+        "held on the origin"
+    );
+    // Its curves name it in the context menu.
+    h.app.session.selection = vec![Sel::SketchCurve { id: "gear1.t3.flank_l".into(), sketch: None }];
+    assert!(crate::sketch_modify_ui::edit_gear(&mut h.app, "gear1.t3.flank_l"));
+    h.settle();
+    let head = h.app.dialog.as_ref().and_then(|d| super::command(&d.kind));
+    assert_eq!(head, Some("sketch.gear.cogwheel"), "the edit window is headed by what it edits, not by Edit Sketch Gear");
+    let Some(Kind::SketchModify(Mod::Gear { inputs, editing: true, .. })) = h.app.dialog.as_mut().map(|d| &mut d.kind) else {
+        panic!("no gear window")
+    };
+    assert_eq!(inputs[0], "Z");
+    inputs[0] = "Z + 4".into();
+    h.settle();
+    h.step(&json!({"click":{"handle":"dialog:ok"}})).unwrap();
+    h.settle();
+    let sk = h.app.session.doc.sketch(sid).unwrap();
+    assert_eq!(sk.gears.len(), 1, "an edit, not another gear");
+    assert_eq!((sk.gears[0].inputs["teeth"].as_str(), sk.gears[0].values["teeth"]), ("Z + 4", 16.0));
+    // Its group's glyph and tree row open the gear, not Group Properties.
+    let group = sk.gears[0].group.clone();
+    assert!(crate::sketch_modify_ui::edit_group(&mut h.app, &group));
+    let Some(Kind::SketchModify(Mod::Gear { inputs, editing: true, .. })) = h.app.dialog.as_ref().map(|d| &d.kind) else {
+        panic!("the group opened {:?}, not the gear window", h.app.dialog.as_ref().map(|d| &d.kind))
+    };
+    assert_eq!(inputs[0], "Z + 4");
+}
 
 /// #32977: the Equation Curve window is two cards wide, so a formula with a few parameter names
 /// in it can be read; the other sketch windows keep a card's width.

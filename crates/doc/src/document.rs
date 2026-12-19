@@ -10539,6 +10539,7 @@ impl Document {
     pub fn apply_dimension_values(&self, vals: &std::collections::BTreeMap<String, expr::Value>, sk: &mut Sketch) -> Result<()> {
         self.apply_point_values(vals, sk)?;
         self.apply_equation_values(vals, sk)?;
+        self.apply_gear_values(vals, sk)?;
         self.apply_pattern_values(vals, sk)?;
         for c in &mut sk.constraints {
             if let (Some(p), false) = (&c.param, c.driven) {
